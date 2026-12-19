@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.db
+.env
+.env.*
+!.env.example
+.vercel/
+.pytest_cache/
+# never commit photos of people
+testdata/
+*.jpg
+*.jpeg
