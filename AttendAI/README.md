@@ -1,4 +1,6 @@
-# AttendAI: face-recognition attendance with liveness, analytics and email
+# Face Recognition Smart Attendance System (AttendAI)
+
+Face-recognition attendance with liveness check, analytics, Gmail reports and Excel export.
 
 A full-stack AI/ML project. A camera sees faces, each face is matched to an enrolled student, attendance is recorded, and notices are emailed. It runs on Vercel (React on the CDN, FastAPI as a serverless function, Neon Postgres) with no server to manage.
 
@@ -16,7 +18,11 @@ A full-stack AI/ML project. A camera sees faces, each face is matched to an enro
 | **Reports** | On close (or on demand) the teacher gets an email with the attendance list, inline face photos and an Excel attachment (`.xlsx` with the photos embedded). Photos are opt-in per session |
 | **Privacy by design** | Consent before enrolment, no photos stored by default, templates encrypted (Fernet), per-student erase, audit log, a stateless public playground, demo templates auto-delete |
 | **Full stack** | JWT auth with roles, classes, students, sessions, manual correction, reports, heatmap, at-risk list, CSV export, email outbox |
-| **Engineering** | 22 automated tests (API, matching engine, real-photo end-to-end), Postgres advisory lock for safe cold starts, idempotent marking, race handling |
+| **Engineering** | 27 automated tests (API, matching engine, real-photo end-to-end), Postgres advisory lock for safe cold starts, idempotent marking, race handling |
+
+## Try it without signing in
+
+The **visitor demo** (`/playground`) runs a mini attendance session: add yourself and friends (camera or uploaded photos), let the camera take attendance, then download an Excel report with photos. It is fully stateless: embeddings live in the browser tab and nothing is stored on the server. The full app has synthetic demo students with attendance history for the dashboards, reports and ML Lab.
 
 ## Architecture
 

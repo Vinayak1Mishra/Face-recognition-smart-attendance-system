@@ -41,10 +41,10 @@ export default function Landing() {
           <h1>Attendance that <span>recognises faces</span>, not just ticks boxes.</h1>
           <p className="lead">Point a camera at a classroom. AttendAI detects each face, matches it to an enrolled student, marks them present or late, and emails the results. Built with privacy, liveness and measurable accuracy in mind.</p>
           <div className="row">
-            <Link to="/playground" className="btn primary lg">Try the AI now</Link>
+            <Link to="/playground" className="btn primary lg">Try it with your camera</Link>
             <Link to="/login" className="btn lg">Open the demo app</Link>
           </div>
-          <p className="small muted" style={{ marginTop: 14 }}>The playground runs in your browser session and stores nothing. No sign-up.</p>
+          <p className="small muted" style={{ marginTop: 14 }}>Add yourself, take attendance, download the Excel. No sign-up, and nothing is stored. No camera? Upload photos instead.</p>
         </div>
         <div className="card demo-card">
           <svg viewBox="0 0 400 300" className="face-art" role="img" aria-label="Illustration of a face being detected and turned into 128 numbers">

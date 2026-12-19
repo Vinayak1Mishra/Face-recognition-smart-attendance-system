@@ -214,3 +214,28 @@ def test_21_erase_face_removes_snapshots(client, teacher, world):
     client.delete(f"/api/students/{st['id']}/templates", headers=teacher)
     with SessionLocal() as db:
         assert db.query(Attendance).filter(Attendance.student_id == st["id"], Attendance.snapshot_enc.isnot(None)).count() == 0
+
+
+def test_30_playground_identify_and_report(client):
+    import io
+    from openpyxl import load_workbook
+    people = []
+    for name, shots in (("Alice", ["obama", "obama3"]), ("Bob", ["biden"])):
+        embs = []
+        for sname in shots:
+            r = client.post("/api/playground/embed", json={"images": [url(img(sname))]}).json()["results"][0]
+            assert r["ok"]
+            embs.append(r["embedding"])
+        people.append({"name": name, "embeddings": embs})
+    r = client.post("/api/playground/identify", json={"people": people, "image": url(img("obama2"))}).json()
+    f = r["faces"][0]
+    assert f["decision"] == "matched" and f["person"] == "Alice" and f["thumb"].startswith("data:image/jpeg")
+    two = client.post("/api/playground/identify", json={"people": people, "image": url(side_by_side(img("obama2"), img("biden")))}).json()
+    assert sorted(x["person"] for x in two["faces"]) == ["Alice", "Bob"]
+    only_bob = client.post("/api/playground/identify", json={"people": people[1:], "image": url(img("obama2"))}).json()
+    assert only_bob["faces"][0]["decision"] in ("unknown", "ambiguous") and "person" not in only_bob["faces"][0]
+    rep = client.post("/api/playground/report", json={"title": "T", "rows": [
+        {"name": "Alice", "status": "present", "time": "10:00:00", "photo": f["thumb"]}, {"name": "Bob", "status": "absent"}]})
+    assert rep.status_code == 200
+    ws = load_workbook(io.BytesIO(rep.content))["Attendance"]
+    assert len(ws._images) == 1

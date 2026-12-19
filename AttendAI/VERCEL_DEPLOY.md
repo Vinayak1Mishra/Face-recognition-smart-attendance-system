@@ -1,14 +1,14 @@
 # Deploy AttendAI on Vercel (simple steps)
 
 ## 1. Put the code on GitHub
-1. On github.com click **New repository**, name it `AttendAI`, keep it empty (no README).
+1. On github.com click **New repository**, name it `Face-recognition-smart-attendance-system`, keep it empty (no README).
 2. In this folder run:
 ```
 git init
 git add .
 git commit -m "AttendAI: face recognition attendance"
 git branch -M main
-git remote add origin https://github.com/Vinayak1Mishra/AttendAI.git
+git remote add origin https://github.com/Vinayak1Mishra/Face-recognition-smart-attendance-system.git
 git push -u origin main
 ```
 
@@ -35,7 +35,7 @@ Optional, for real emails: `GMAIL_USER` and `GMAIL_APP_PASSWORD` (a Google App P
 * `https://YOUR-SITE.vercel.app/api/health` shows `"status":"ok"` and `"database":"PostgreSQL"`.
 * `https://YOUR-SITE.vercel.app/api/ml/status` shows the model card.
 * Open the site, click **Open the demo app**, then **Sign in as Teacher**.
-* Open **Playground**, allow the camera, take 3 shots, press **Start recognition**.
+* Open **Try it with your camera**, type a name, take 3 shots, press **Save person**, then **Start attendance**. Your name should turn present.
 
 ## If something fails
 * Build error about size: open the build log and send it.

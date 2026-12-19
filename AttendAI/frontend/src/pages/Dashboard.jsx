@@ -7,12 +7,14 @@ import { Badge, Empty, ErrorBox, Spinner, Stat } from '../components/ui.jsx';
 export default function Dashboard() {
   const [d, setD] = useState(null);
   const [err, setErr] = useState('');
-  useEffect(() => { api('/reports/overview').then(setD).catch((e) => setErr(e.message)); }, []);
+  const [demo, setDemo] = useState(false);
+  useEffect(() => { api('/reports/overview').then(setD).catch((e) => setErr(e.message)); api('/health', { auth: false }).then((h) => setDemo(Boolean(h.demo_mode))).catch(() => {}); }, []);
   if (err) return <ErrorBox error={err} />;
   if (!d) return <Spinner />;
   const k = d.kpis;
   return (
     <div className="gap">
+      {demo && <div className="alert info">Demo data: the students here are synthetic and have no faces, so live recognition needs a face. <Link to="/playground">Try the visitor demo</Link> (add yourself, take attendance, download the Excel), or enrol your own face under Classes.</div>}
       <div className="topbar"><h1>Dashboard</h1><span className="grow" /><Link to="/app/live" className="btn primary">Start live attendance</Link></div>
       <div className="grid g4">
         <Stat label="Classes" value={k.classes} sub={`${k.students} students`} />

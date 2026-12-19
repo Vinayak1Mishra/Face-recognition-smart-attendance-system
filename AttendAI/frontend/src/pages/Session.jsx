@@ -53,7 +53,7 @@ export function LiveStart() {
           <label className="check"><input type="checkbox" checked={f.capture_photos} onChange={(e) => setF({ ...f, capture_photos: e.target.checked })} /><span>Attach face photos to the report. A small snapshot is saved when each student is marked, kept encrypted for a few hours, and shown in the Excel sheet and email. Only enable this where students agreed.</span></label>
           <ErrorBox error={err} />
           <button className="btn primary lg" disabled={!f.class_id}>Start session</button>
-          {cur && cur.enrolled === 0 && <div className="alert warn">No faces are enrolled in this class yet. Enrol students first, or mark attendance manually.</div>}
+          {cur && cur.enrolled === 0 && <div className="alert warn">No faces are enrolled in this class yet. Enrol a student face under Classes, mark attendance manually, or <Link to="/playground">try the visitor demo</Link>.</div>}
         </form>
         <div className="card flat">
           <h3>Which mode?</h3>

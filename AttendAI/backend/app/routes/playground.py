@@ -1,13 +1,20 @@
 """Public, stateless playground. Nothing is stored: not the photos, not the embeddings.
 The browser keeps the enrolled embeddings in memory and sends them back for each check."""
+import base64
+import re
 import time
 from collections import defaultdict, deque
+from types import SimpleNamespace
+from typing import Optional
 
 import numpy as np
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request, Response
+from pydantic import BaseModel, Field
 
 from ..schemas import PlaygroundEmbedIn, PlaygroundVerifyIn
 from ..services import face_engine as fe
+from ..services import report as reportsvc
+from ..models import utcnow
 
 router = APIRouter(prefix="/playground", tags=["playground"])
 
@@ -75,3 +82,80 @@ def verify(body: PlaygroundVerifyIn, request: Request):
         out.append(item)
     h, w = rgb.shape[:2]
     return {"faces": out, "image": {"width": w, "height": h}}
+
+
+# ------------------------------------------------------------------ visitor demo: several people, still stateless
+class Person(BaseModel):
+    name: str = Field(min_length=1, max_length=40)
+    embeddings: list[list[float]] = Field(min_length=1, max_length=8)
+
+
+class IdentifyIn(BaseModel):
+    people: list[Person] = Field(min_length=1, max_length=8)
+    image: str = Field(min_length=20)
+    threshold: float = Field(default=0.5, ge=0.2, le=0.9)
+
+
+@router.post("/identify")
+def identify(body: IdentifyIn, request: Request):
+    """Who is in this frame? People and their embeddings come from the browser; nothing is stored."""
+    _limit(request)
+    vecs, owners = [], []
+    for i, p in enumerate(body.people):
+        for e in p.embeddings:
+            if len(e) != 128:
+                raise HTTPException(400, "Each embedding must have 128 numbers.")
+            vecs.append(e)
+            owners.append(i)
+    gallery = np.asarray(vecs, dtype=np.float32)
+    try:
+        rgb = fe.decode_image(body.image)
+    except fe.FaceError as exc:
+        raise HTTPException(400, str(exc))
+    out = []
+    for f in fe.analyze(rgb, embed=True, max_faces=6):
+        item = f.public()
+        if not f.usable:
+            item["decision"] = "low_quality"
+        else:
+            m = fe.match_one(f.embedding, gallery, owners, body.threshold, 0.04)
+            item.update(decision=m.decision, distance=round(m.distance, 3))
+            if m.decision == "matched":
+                item["person"] = body.people[m.student_id].name
+                item["person_index"] = m.student_id
+                item["thumb"] = "data:image/jpeg;base64," + base64.b64encode(fe.make_thumb(rgb, f.box)).decode()
+        out.append(item)
+    return {"faces": out}
+
+
+class ReportRow(BaseModel):
+    name: str = Field(max_length=60)
+    status: str = Field(pattern="^(present|absent)$")
+    time: str = Field(default="", max_length=20)
+    photo: Optional[str] = Field(default=None, max_length=60000)
+
+
+class ReportIn(BaseModel):
+    title: str = Field(default="Demo session", max_length=80)
+    rows: list[ReportRow] = Field(min_length=1, max_length=30)
+
+
+@router.post("/report")
+def demo_report(body: ReportIn, request: Request):
+    """Build the Excel report (with photos) from data the browser sends. Nothing is kept."""
+    _limit(request)
+    rows = []
+    for i, r in enumerate(body.rows, 1):
+        photo = None
+        if r.photo:
+            try:
+                photo = base64.b64decode(re.sub(r"^data:image/\w+;base64,", "", r.photo), validate=False)
+            except Exception:  # noqa: BLE001
+                photo = None
+        rows.append({"roll_no": str(i), "name": r.name, "email": "", "status": r.status, "time": r.time, "method": "face" if r.status == "present" else "",
+                     "distance": None, "live": False, "photo": photo})
+    sess = SimpleNamespace(title=body.title, started_at=utcnow(), mode="demo", capture_photos=True,
+                           classroom=SimpleNamespace(name="Visitor demo", code="DEMO"))
+    data = reportsvc.build_xlsx(sess, rows)
+    return Response(data, media_type=reportsvc.XLSX_MIME,
+                    headers={"Content-Disposition": 'attachment; filename="attendance-demo.xlsx"'})
